@@ -12,8 +12,6 @@ use App\Http\Controllers\Api\ActivityLogController;
 | PUBLIC API
 |--------------------------------------------------------------------------
 */
-
-// Login
 Route::post('/login', [AuthController::class, 'login']);
 
 /*
@@ -21,25 +19,40 @@ Route::post('/login', [AuthController::class, 'login']);
 | PROTECTED API (JWT)
 |--------------------------------------------------------------------------
 */
-
 Route::middleware('auth:api')->group(function () {
 
-    // Authentication
+    // Authentication (Admin & User)
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/refresh', [AuthController::class, 'refresh']);
 
-    // Barang
-    Route::apiResource('items', ItemController::class);
+    // Read-only (Admin & User boleh lihat data)
+    Route::get('/items', [ItemController::class, 'index']);
+    Route::get('/items/{item}', [ItemController::class, 'show']);
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/categories/{category}', [CategoryController::class, 'show']);
+    Route::get('/stock-transactions', [StockTransactionController::class, 'index']);
+    Route::get('/stock-transactions/{stock_transaction}', [StockTransactionController::class, 'show']);
 
-    // Kategori
-    Route::apiResource('categories', CategoryController::class);
+    // Khusus Admin (User biasa akan dapat 403 Forbidden)
+    Route::middleware('role:admin')->group(function () {
+        // Tambah, Edit, Hapus Barang
+        Route::post('/items', [ItemController::class, 'store']);
+        Route::put('/items/{item}', [ItemController::class, 'update']);
+        Route::patch('/items/{item}', [ItemController::class, 'update']);
+        Route::delete('/items/{item}', [ItemController::class, 'destroy']);
 
-    // Transaksi Stok
-    Route::apiResource('stock-transactions', StockTransactionController::class)
-        ->only(['index', 'store', 'show']);
+        // Tambah, Edit, Hapus Kategori
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::put('/categories/{category}', [CategoryController::class, 'update']);
+        Route::patch('/categories/{category}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 
-    // Activity Log
-    Route::get('/activity-logs', [ActivityLogController::class, 'index']);
-    Route::get('/activity-logs/{id}', [ActivityLogController::class, 'show']);
+        // Catat Transaksi Stok
+        Route::post('/stock-transactions', [StockTransactionController::class, 'store']);
+
+        // Activity Log
+        Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+        Route::get('/activity-logs/{id}', [ActivityLogController::class, 'show']);
+    });
 });
